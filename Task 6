@@ -1,0 +1,14 @@
+INSERT INTO UserID (UserID, Username, Email, Forename, Surname)
+VALUES ("1435", "Lauren", "Lauren@gmail.com", Lauren, Banks);
+
+INSERT INTO UserID (UserID, Username, Email, Forename, Surname)
+VALUES ("2346", Mike, Mike@mail.com, Mike, Stephens);
+
+SELECT * FROM UserID;
+FROM USER_ID
+WHERE UserID < 3000;
+
+DELETE FROM UserID 
+WHERE UserID > 3000
+DELETE FROM UserID
+WHERE Forename = > 8 letters

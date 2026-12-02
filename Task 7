@@ -1,0 +1,26 @@
+CREATE TABLE UserID (
+    UserID INT IDENTITY(1,1) PRIMARY KEY,
+    Username varchar(50) NOT NULL,
+    Email varchar(50) NOT NULL,
+    Forename varchar(50) NOT NULL,
+    Surname varchar(50) NOT NULL,
+    CREATEDat DATETIME DEFAULT GETDATE()
+)
+
+CREATE TABLE Role (
+RoleID INT IDENTITY(1,1)PRIMARY KEY,
+RoleType varchar(50),
+LogTimeStamp DATETIME DEFAULT GETDATE()
+);
+
+CREATE TRIGGER LogNewUser (
+ON UserID
+AFTER INSERT
+AS
+BEGIN 
+)
+INSERT INTO UserID (Username, Email, Forename, Surname)
+GETDATE()
+FROM inserted;
+END;
+GO

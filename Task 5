@@ -1,0 +1,7 @@
+CREATE VIEW UserID AS
+SELECT
+u.Username,
+u.Forename,
+u.Surname
+FROM ACTIVITY A
+INNER JOIN USERID u ON u.UserID = a.UserID
