@@ -1,0 +1,191 @@
+#swagger.yml
+
+openapi: 3.0.0
+info:
+  title: Country Trust ProfileService
+  description: Profile management for the Country Trust Trail App
+  version: "2.0.0"
+
+servers:
+  - url: "/api"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Role:
+      type: object
+      properties:
+        role_id:
+          type: integer
+        role_name:
+          type: string
+          enum: [member, administrator]
+    Profile:
+      type: object
+      required: [username, email]
+      properties:
+        person_id:
+          type: integer
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+        email:
+          type: string
+          format: email
+        fname:
+          type: string
+        lname:
+          type: string
+        location:
+          type: string
+        preferred_activity:
+          type: string
+          enum: [hiking, walking, running, cycling]
+        saved_trails:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+    ProfileUpdate:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        fname:
+          type: string
+        lname:
+          type: string
+        location:
+          type: string
+        preferred_activity:
+          type: string
+          enum: [hiking, walking, running, cycling]
+        saved_trails:
+          type: string
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    RoleUpdate:
+      type: object
+      required: [role_name]
+      properties:
+        role_name:
+          type: string
+          enum: [member, administrator]
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      operationId: people.login
+      security: []
+      tags: [Authentication]
+      summary: Authenticate using the university Authenticator API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-body-name: body
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Authenticated profile and Trail App token
+
+  /people:
+    get:
+      operationId: people.read_all
+      tags: [Profiles]
+      summary: Read all profiles (administrator only)
+      responses:
+        "200":
+          description: Profile list
+    post:
+      operationId: people.create
+      security: []
+      tags: [Profiles]
+      summary: Create a Trail App profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-body-name: person
+              $ref: "#/components/schemas/Profile"
+      responses:
+        "201":
+          description: Profile created
+
+  /people/{username}:
+    parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: people.read_one
+      tags: [Profiles]
+      summary: Read one profile
+      responses:
+        "200":
+          description: Profile
+    put:
+      operationId: people.update
+      tags: [Profiles]
+      summary: Update a profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-body-name: person
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Profile updated
+    delete:
+      operationId: people.delete
+      tags: [Profiles]
+      summary: Delete a profile and its associated Trail App role data
+      responses:
+        "204":
+          description: Profile deleted
+
+  /people/{username}/role:
+    parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: people.set_role
+      tags: [Profiles]
+      summary: Correct or change a profile role (administrator only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-body-name: role
+              $ref: "#/components/schemas/RoleUpdate"
+      responses:
+        "200":
+          description: Role updated
+        

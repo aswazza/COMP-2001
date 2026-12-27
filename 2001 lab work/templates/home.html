@@ -1,0 +1,117 @@
+<!-- templates/home.html -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trail App Profiles</title>
+    <style>
+        body {
+            max-width: 900px;
+            margin: 3rem auto;
+            padding: 0 1.25rem;
+            color: #23332c;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+        }
+        form { display: grid; gap: 0.75rem; max-width: 28rem; }
+        label { display: grid; gap: 0.25rem; }
+        input, button { font: inherit; padding: 0.5rem; }
+        button { cursor: pointer; }
+        #status { min-height: 1.5rem; }
+        #profiles { overflow: auto; padding: 1rem; background: #f3f6f4; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Trail App profiles</h1>
+        <p>Sign in as an administrator to display the profiles stored in the database.</p>
+        <form id="login-form">
+            <label>
+                Email
+                <input name="email" type="email" autocomplete="username" required>
+            </label>
+            <label>
+                Password
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button id="submit-button" type="submit">Load profile data</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+        <pre id="profiles" hidden></pre>
+    </main>
+    <section hidden>
+        <h1>Hello, People!</h1>
+        {% for person in people %}
+        <h2>{{ person.fname }} {{ person.lname }}</h2>
+        <ul>
+            {% for note in person.notes %}
+            <li>{{ note.content }}</li>
+            {% endfor %}
+        </ul>
+        {% endfor %}
+    </section>
+    <script>
+        const form = document.getElementById("login-form");
+        const button = document.getElementById("submit-button");
+        const status = document.getElementById("status");
+        const output = document.getElementById("profiles");
+
+        async function readJson(response) {
+            const text = await response.text();
+            try {
+                return JSON.parse(text);
+            } catch {
+                throw new Error(`The server returned an unexpected response (${response.status}).`);
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            button.disabled = true;
+            output.hidden = true;
+            status.textContent = "Signing in and loading profile data...";
+
+            try {
+                const formData = new FormData(form);
+                const loginResponse = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: formData.get("email"),
+                        password: formData.get("password")
+                    })
+                });
+                const account = await readJson(loginResponse);
+                if (!loginResponse.ok) {
+                    throw new Error(account.detail || `Sign-in failed (${loginResponse.status}).`);
+                }
+
+                const isAdministrator = Array.isArray(account.roles)
+                    && account.roles.some((role) => role.role_name === "administrator");
+                if (!isAdministrator) {
+                    throw new Error("An administrator account is required to view all profiles.");
+                }
+                
+                const profilesResponse = await fetch("/api/people", {
+                    headers: { "Authorization": `Bearer ${account.access_token}` }
+                });
+                const profiles = await readJson(profilesResponse);
+                if (!profilesResponse.ok) {
+                    throw new Error(profiles.detail || `Could not load profiles (${profilesResponse.status}).`);
+                }
+
+                output.textContent = JSON.stringify(profiles, null, 2);
+                output.hidden = false;
+                status.textContent = `${profiles.length} profile(s) loaded.`;
+                form.elements.namedItem("password").value = "";
+            } catch (error) {
+                status.textContent = error instanceof Error ? error.message : "Could not load profile data.";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
