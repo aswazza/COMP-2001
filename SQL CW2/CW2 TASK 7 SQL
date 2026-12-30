@@ -1,0 +1,84 @@
+IF OBJECT_ID(N'dbo.USERID', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.USERID (
+        UserID int IDENTITY(1,1) PRIMARY KEY,
+        UserName varchar(50) NOT NULL UNIQUE,
+        Email varchar(100) NOT NULL,
+        Forename varchar(50) NOT NULL,
+        Surname varchar(50) NOT NULL,
+        CreatedAt datetime2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Role', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Role (
+        RoleID int IDENTITY(1,1) PRIMARY KEY,
+        UserID int NULL,
+        RoleType varchar(50) NOT NULL DEFAULT 'User',
+        LogTimeStamp datetime2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END;
+GO
+
+IF COL_LENGTH(N'dbo.Role', N'UserID') IS NULL
+BEGIN
+    ALTER TABLE dbo.Role ADD UserID int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE name = N'FK_Role_UserID' AND parent_object_id = OBJECT_ID(N'dbo.Role')
+)
+BEGIN
+    ALTER TABLE dbo.Role
+        ADD CONSTRAINT FK_Role_UserID
+        FOREIGN KEY (UserID) REFERENCES dbo.USERID(UserID) ON DELETE CASCADE;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'UX_Role_UserID' AND object_id = OBJECT_ID(N'dbo.Role')
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_Role_UserID ON dbo.Role(UserID) WHERE UserID IS NOT NULL;
+END;
+GO
+
+CREATE OR ALTER TRIGGER dbo.LogNewUser
+ON dbo.USERID
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.Role (UserID, RoleType)
+    SELECT UserID, 'User'
+    FROM inserted;
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.USERID WHERE UserName = 'trigger_demo')
+BEGIN
+    IF COLUMNPROPERTY(OBJECT_ID(N'dbo.USERID'), 'UserID', 'IsIdentity') = 1
+    BEGIN
+        INSERT INTO dbo.USERID (UserName, Email, Forename, Surname)
+        VALUES ('trigger_demo', 'trigger_demo@example.com', 'Taylor', 'Demo');
+    END
+    ELSE
+    BEGIN
+        DECLARE @NewUserID int;
+        SELECT @NewUserID = ISNULL(MAX(UserID), 0) + 1 FROM dbo.USERID;
+
+        INSERT INTO dbo.USERID (UserID, UserName, Email, Forename, Surname)
+        VALUES (@NewUserID, 'trigger_demo', 'trigger_demo@example.com', 'Taylor', 'Demo');
+    END
+END;
+GO
+
+SELECT * FROM dbo.USERID ORDER BY UserID;
+SELECT * FROM dbo.Role ORDER BY RoleID;
+GO
